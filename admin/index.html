@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Cartoon Lanches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.settings-shell { display: grid; gap: 20px; }
+.settings-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.settings-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.settings-hero p { opacity: .9; font-size: 14px; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.settings-card {
+  background: var(--white);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+}
+.settings-card h3 { font-family: 'Fredoka', sans-serif; font-size: 20px; margin-bottom: 16px; }
+.settings-form { display: grid; gap: 14px; }
+.settings-form .field { margin-top: 0; }
+.settings-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.settings-form input {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+.settings-form .hint { color: var(--sub); font-size: 12px; margin-top: -6px; }
+.preview-box {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: linear-gradient(180deg, #fff, #faf8f4);
+}
+.preview-title { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+.preview-muted { color: var(--sub); font-size: 14px; line-height: 1.5; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { background: var(--white); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+.stat-label { color: var(--sub); font-size: 12px; text-transform: uppercase; font-weight: 700; letter-spacing: .4px; }
+.stat-value { font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; margin-top: 6px; }
+.notice { border-radius: 12px; padding: 12px 14px; background: #ebf7ef; color: #185f2f; font-size: 13px; font-weight: 600; display: none; }
+.notice.show { display: block; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-secondary {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 900px) { .settings-grid, .stats-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Cartoon Lanches</div>
+        <div class="sidebar-brand-sub">Painel Admin</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item active" href="./index.html"><span class="nav-icon">⚙️</span><span class="nav-text">Configurações</span></a>
+      <a class="nav-item" href="./catalogo.html"><span class="nav-icon">🍔</span><span class="nav-text">Catálogo</span></a>
+      <a class="nav-item" href="../cozinha%20index.html.html"><span class="nav-icon">📦</span><span class="nav-text">Pedidos / Cozinha</span></a>
+      <a class="nav-item" href="../qrcodes%20index.html.html"><span class="nav-icon">🔗</span><span class="nav-text">QR Codes</span></a>
+      <a class="nav-item" href="../index.html"><span class="nav-icon">🛒</span><span class="nav-text">Cardápio</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin</div>
+        <div class="sidebar-user-role">Cartoon Lanches</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Configurações gerais</h1>
+      <div class="topbar-user">
+        <span>Cartoon Lanches</span>
+      </div>
+    </header>
+
+    <main class="page-content">
+      <div class="settings-shell">
+        <section class="settings-hero">
+          <h2>Configuração do site</h2>
+          <p>Nome do estabelecimento e WhatsApp são aplicados diretamente no cardápio publicado. Os demais dados são apenas para consulta.</p>
+        </section>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-label">Categorias</div>
+            <div class="stat-value" id="statCategories">4</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Produtos no catálogo</div>
+            <div class="stat-value" id="statProducts">—</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Pedidos registrados</div>
+            <div class="stat-value" id="statOrders">—</div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <section class="settings-card">
+            <h3>Dados gerais</h3>
+            <form class="settings-form" id="settingsForm">
+              <div class="field">
+                <label>Nome do estabelecimento</label>
+                <input type="text" id="site_nome" required>
+                <div class="hint">Aparece no cabeçalho do cardápio e no título da aba.</div>
+              </div>
+              <div class="field">
+                <label>WhatsApp (com DDI e DDD, só números)</label>
+                <input type="text" id="site_whatsapp" placeholder="5562986180709" required pattern="[0-9]{10,15}">
+                <div class="hint">Usado no botão "Ligar" e no envio do pedido pelo WhatsApp.</div>
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn-primary">Salvar configurações</button>
+                <button type="button" class="btn-secondary" id="btnReset">Restaurar padrão</button>
+              </div>
+              <div class="notice" id="noticeSaved">Configurações salvas. Abra o cardápio para ver o resultado.</div>
+            </form>
+          </section>
+
+          <section class="settings-card">
+            <h3>Pré-visualização</h3>
+            <div class="preview-box">
+              <div class="preview-title" id="previewName">Cartoon Lanches</div>
+              <div class="preview-muted" id="previewPhone"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script src="js/config-shared.js"></script>
+<script>
+(function () {
+  const form = document.getElementById('settingsForm');
+  const nomeInput = document.getElementById('site_nome');
+  const whatsInput = document.getElementById('site_whatsapp');
+  const notice = document.getElementById('noticeSaved');
+  const previewName = document.getElementById('previewName');
+  const previewPhone = document.getElementById('previewPhone');
+
+  function formatPhonePreview(numero) {
+    const digits = String(numero || '').replace(/\D/g, '');
+    if (digits.length < 10) return digits;
+    const ddd = digits.slice(2, 4);
+    const resto = digits.slice(4);
+    return `(${ddd}) ${resto}`;
+  }
+
+  function preencherForm() {
+    const cfg = CartoonConfig.carregar();
+    nomeInput.value = cfg.nome;
+    whatsInput.value = cfg.whatsapp;
+    previewName.textContent = cfg.nome;
+    previewPhone.textContent = 'Delivery ' + formatPhonePreview(cfg.whatsapp);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    CartoonConfig.salvar({
+      nome: nomeInput.value.trim() || CartoonConfig.PADRAO.nome,
+      whatsapp: whatsInput.value.replace(/\D/g, '') || CartoonConfig.PADRAO.whatsapp,
+    });
+    preencherForm();
+    notice.classList.add('show');
+    window.setTimeout(() => notice.classList.remove('show'), 3000);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    CartoonConfig.limpar();
+    preencherForm();
+  });
+
+  async function carregarStats() {
+    const catalogo = CartoonCatalogo ? CartoonCatalogo.carregar() : null;
+    if (catalogo) {
+      const total = Object.values(catalogo).reduce((soma, itens) => soma + itens.length, 0);
+      document.getElementById('statProducts').textContent = total;
+    } else {
+      document.getElementById('statProducts').textContent = 'Padrão';
+    }
+
+    try {
+      if (window.location.protocol !== 'file:') {
+        const resp = await fetch('/api/pedidos', { headers: { Accept: 'application/json' } });
+        if (resp.ok) {
+          const data = await resp.json();
+          document.getElementById('statOrders').textContent = Array.isArray(data.pedidos) ? data.pedidos.length : 0;
+          return;
+        }
+      }
+      const locais = JSON.parse(localStorage.getItem('cartoonlanches_pedidos') || '[]');
+      document.getElementById('statOrders').textContent = Array.isArray(locais) ? locais.length : 0;
+    } catch {
+      document.getElementById('statOrders').textContent = '0';
+    }
+  }
+
+  preencherForm();
+  carregarStats();
+})();
+</script>
+</body>
+</html>

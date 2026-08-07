@@ -714,9 +714,9 @@ body {
 
 <!-- HERO -->
 <header class="hero">
-  <div class="hero-logo">Cartoon Lanches</div>
+  <div class="hero-logo" id="heroLogoText">Cartoon Lanches</div>
   <div class="hero-badge">Menu Digital</div>
-  <div class="hero-phone">Delivery <a href="tel:5562986180709">(62) 9 86180709</a></div>
+  <div class="hero-phone">Delivery <a href="tel:5562986180709" id="heroPhoneLink">(62) 9 86180709</a></div>
   <div class="hero-mesa" id="heroMesa">🪑 <span id="heroMesaNum"></span></div>
 </header>
 
@@ -752,6 +752,8 @@ body {
   <a href="cozinha%20index.html.html" target="_blank">👨‍🍳 Painel da Cozinha</a>
   <span class="admin-sep">•</span>
   <a href="qrcodes%20index.html.html" target="_blank">🔗 QR Codes das Mesas</a>
+  <span class="admin-sep">•</span>
+  <a href="admin/index.html" target="_blank">⚙️ Admin</a>
 </footer>
 
 <div class="base-url-card">
@@ -924,6 +926,53 @@ let mesaAtual = null;
 const PEDIDOS_API = '/api/pedidos';
 const PEDIDOS_LOCAL_KEY = 'cartoonlanches_pedidos';
 const URL_BASE_KEY = 'cartoonlanches_site_url_base';
+const CONFIG_STORAGE_KEY = 'cartoonlanches_config';
+const CATALOGO_STORAGE_KEY = 'cartoonlanches_catalogo';
+const CONFIG_PADRAO = { nome: 'Cartoon Lanches', whatsapp: '5562986180709' };
+
+function carregarConfigPersonalizada() {
+  try {
+    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!raw) return { ...CONFIG_PADRAO };
+    const salvo = JSON.parse(raw);
+    return {
+      nome: salvo?.nome || CONFIG_PADRAO.nome,
+      whatsapp: salvo?.whatsapp || CONFIG_PADRAO.whatsapp,
+    };
+  } catch {
+    return { ...CONFIG_PADRAO };
+  }
+}
+
+const configAtual = carregarConfigPersonalizada();
+
+function aplicarConfigNaPagina() {
+  document.title = configAtual.nome + ' — Menu Digital';
+  const logoEl = document.getElementById('heroLogoText');
+  if (logoEl) logoEl.textContent = configAtual.nome;
+  const phoneEl = document.getElementById('heroPhoneLink');
+  if (phoneEl) {
+    phoneEl.href = 'tel:' + configAtual.whatsapp;
+    const digits = configAtual.whatsapp;
+    const ddd = digits.slice(2, 4);
+    const resto = digits.slice(4);
+    phoneEl.textContent = `(${ddd}) 9 ${resto.replace(/^9/, '')}`;
+  }
+}
+
+function aplicarCatalogoPersonalizado() {
+  try {
+    const raw = localStorage.getItem(CATALOGO_STORAGE_KEY);
+    if (!raw) return;
+    const salvo = JSON.parse(raw);
+    if (!salvo || typeof salvo !== 'object') return;
+    for (const chave of Object.keys(CATALOGO)) {
+      if (Array.isArray(salvo[chave])) CATALOGO[chave] = salvo[chave];
+    }
+  } catch (e) {
+    console.warn('Não foi possível carregar o catálogo personalizado:', e);
+  }
+}
 
 function podeUsarApiPedidos() {
   return window.location.protocol !== 'file:';
@@ -1213,7 +1262,7 @@ function enviarWhatsApp() {
   void salvarPedidoCozinhaCentral(dados).catch((e) => {
     console.warn('Não foi possível salvar o pedido para o painel da cozinha:', e);
   });
-  window.open('https://wa.me/5562986180709?text=' + encodeURIComponent(msg), '_blank');
+  window.open('https://wa.me/' + configAtual.whatsapp + '?text=' + encodeURIComponent(msg), '_blank');
 }
 
 function imprimirCupom() {
@@ -1332,6 +1381,8 @@ document.getElementById('pagamento').addEventListener('change', function() {
   document.getElementById('trocoField').style.display = this.value === 'Dinheiro' ? '' : 'none';
 });
 
+aplicarConfigNaPagina();
+aplicarCatalogoPersonalizado();
 renderMenu();
 detectarMesa();
 atualizarBaseUrlCard();

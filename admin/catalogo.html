@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catálogo - Cartoon Lanches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.catalog-shell { display: grid; gap: 20px; }
+.catalog-hero {
+  background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+  color: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.12);
+}
+.catalog-hero h2 { font-family: 'Fredoka', sans-serif; font-size: 28px; margin-bottom: 6px; }
+.catalog-hero p { opacity: .9; font-size: 14px; }
+.catalog-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 16px; }
+.catalog-card { background: var(--white); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-md); }
+.catalog-card h3 { font-family: 'Fredoka', sans-serif; font-size: 20px; margin-bottom: 16px; }
+.catalog-form { display: grid; gap: 14px; }
+.catalog-form .field { margin-top: 0; }
+.catalog-form label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  margin-bottom: 6px;
+}
+.catalog-form input,
+.catalog-form textarea,
+.catalog-form select {
+  width: 100%;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  font-family: var(--font);
+  font-size: 14px;
+  outline: none;
+}
+.catalog-form textarea { min-height: 70px; resize: vertical; }
+.form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mini-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.mini-toolbar select { background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 10px 12px; font-family: var(--font); }
+.table-simple { width: 100%; border-collapse: collapse; }
+.table-simple th, .table-simple td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; font-size: 14px; }
+.table-simple th { font-size: 12px; color: var(--sub); text-transform: uppercase; letter-spacing: .4px; }
+.actions-inline { display: flex; gap: 6px; flex-wrap: wrap; }
+.actions-inline button {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text);
+}
+.actions-inline button:hover { border-color: var(--red); color: var(--red); }
+.notice { border-radius: 12px; padding: 12px 14px; background: #ebf7ef; color: #185f2f; font-size: 13px; font-weight: 600; display: none; }
+.notice.show { display: block; }
+.warning { border-radius: 12px; padding: 12px 14px; background: #fff3e0; color: #8a5a00; font-size: 13px; font-weight: 600; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-secondary {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 1100px) { .catalog-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="admin-wrapper">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-icon">🍔</span>
+      <div>
+        <div class="sidebar-brand-text">Cartoon Lanches</div>
+        <div class="sidebar-brand-sub">Painel Admin</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-label">Painel</div>
+      <a class="nav-item" href="./index.html"><span class="nav-icon">⚙️</span><span class="nav-text">Configurações</span></a>
+      <a class="nav-item active" href="./catalogo.html"><span class="nav-icon">🍔</span><span class="nav-text">Catálogo</span></a>
+      <a class="nav-item" href="../cozinha%20index.html.html"><span class="nav-icon">📦</span><span class="nav-text">Pedidos / Cozinha</span></a>
+      <a class="nav-item" href="../qrcodes%20index.html.html"><span class="nav-icon">🔗</span><span class="nav-text">QR Codes</span></a>
+      <a class="nav-item" href="../index.html"><span class="nav-icon">🛒</span><span class="nav-text">Cardápio</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user-avatar">A</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name">Admin</div>
+        <div class="sidebar-user-role">Cartoon Lanches</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="btn-toggle-sidebar" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+      <h1 class="topbar-title">Catálogo</h1>
+      <div class="topbar-user"><span>Cartoon Lanches</span></div>
+    </header>
+
+    <main class="page-content">
+      <div class="catalog-shell">
+        <section class="catalog-hero">
+          <h2>Gerenciar produtos</h2>
+          <p>Editar, adicionar e remover itens das 4 categorias do cardápio (Lanches, Cremes, Sucos, Refrigerantes). As mudanças aparecem no cardápio publicado assim que forem salvas.</p>
+        </section>
+
+        <div class="warning" id="customNotice" style="display:none;">
+          ⚠️ Este catálogo está personalizado — o cardápio publicado não está mais usando os produtos padrão do site.
+        </div>
+
+        <div class="catalog-grid">
+          <section class="catalog-card">
+            <h3 id="formTitle">Novo produto</h3>
+            <form class="catalog-form" id="productForm">
+              <input type="hidden" id="product_index" value="">
+              <div class="field">
+                <label>Categoria</label>
+                <select id="product_categoria" required></select>
+              </div>
+              <div class="field">
+                <label>Nome</label>
+                <input type="text" id="product_nome" required>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label>Preço (R$)</label>
+                  <input type="number" step="0.01" min="0" id="product_preco" required>
+                </div>
+              </div>
+              <div class="field">
+                <label>Ingredientes (opcional)</label>
+                <textarea id="product_ing" placeholder="Presunto • Queijo • Tomate"></textarea>
+              </div>
+              <div class="actions">
+                <button type="submit" class="btn-primary" id="btnSaveProduct">Salvar produto</button>
+                <button type="button" class="btn-secondary" id="btnClearProduct">Cancelar edição</button>
+              </div>
+              <div class="notice" id="productNotice">Produto salvo.</div>
+            </form>
+          </section>
+
+          <section class="catalog-card">
+            <div class="mini-toolbar">
+              <select id="filterCategoria"></select>
+              <button type="button" class="btn-secondary" id="btnRestaurarPadrao">Restaurar catálogo padrão</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table-simple">
+                <thead>
+                  <tr><th>Produto</th><th>Preço</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="productTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script src="js/config-shared.js"></script>
+<script>
+(function () {
+  let catalogo = CartoonCatalogo.carregar() || CartoonCatalogo.padraoClone();
+  const categorias = CartoonCatalogo.CATEGORIAS;
+
+  const categoriaSelect = document.getElementById('product_categoria');
+  const filterSelect = document.getElementById('filterCategoria');
+  const form = document.getElementById('productForm');
+  const indexInput = document.getElementById('product_index');
+  const nomeInput = document.getElementById('product_nome');
+  const precoInput = document.getElementById('product_preco');
+  const ingInput = document.getElementById('product_ing');
+  const formTitle = document.getElementById('formTitle');
+  const productNotice = document.getElementById('productNotice');
+  const tbody = document.getElementById('productTableBody');
+  const customNotice = document.getElementById('customNotice');
+
+  function preencherSelects() {
+    const opts = categorias.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    categoriaSelect.innerHTML = opts;
+    filterSelect.innerHTML = '<option value="">Todas as categorias</option>' + opts;
+  }
+
+  function persistir() {
+    CartoonCatalogo.salvar(catalogo);
+    customNotice.style.display = 'block';
+    renderTabela();
+  }
+
+  function formatPreco(v) {
+    return 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  }
+
+  function renderTabela() {
+    const filtro = filterSelect.value;
+    const linhas = [];
+    for (const cat of categorias) {
+      if (filtro && filtro !== cat.id) continue;
+      (catalogo[cat.id] || []).forEach((produto, i) => {
+        linhas.push(`
+          <tr>
+            <td><strong>${produto.nome}</strong><div class="muted">${cat.nome}${produto.ing ? ' • ' + produto.ing : ''}</div></td>
+            <td>${formatPreco(produto.preco)}</td>
+            <td class="actions-inline">
+              <button type="button" data-editar="${cat.id}:${i}">Editar</button>
+              <button type="button" data-remover="${cat.id}:${i}">Remover</button>
+            </td>
+          </tr>
+        `);
+      });
+    }
+    tbody.innerHTML = linhas.join('') || '<tr><td colspan="3" class="muted">Nenhum produto nesta categoria.</td></tr>';
+
+    tbody.querySelectorAll('[data-editar]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [catId, i] = btn.dataset.editar.split(':');
+        const produto = catalogo[catId][Number(i)];
+        indexInput.value = catId + ':' + i;
+        categoriaSelect.value = catId;
+        nomeInput.value = produto.nome;
+        precoInput.value = produto.preco;
+        ingInput.value = produto.ing || '';
+        formTitle.textContent = 'Editar produto';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    tbody.querySelectorAll('[data-remover]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [catId, i] = btn.dataset.remover.split(':');
+        if (!confirm('Remover este produto?')) return;
+        catalogo[catId].splice(Number(i), 1);
+        persistir();
+      });
+    });
+  }
+
+  function limparForm() {
+    indexInput.value = '';
+    form.reset();
+    formTitle.textContent = 'Novo produto';
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const produto = {
+      nome: nomeInput.value.trim(),
+      preco: Number(precoInput.value),
+      ...(ingInput.value.trim() ? { ing: ingInput.value.trim() } : {}),
+    };
+    if (!produto.nome || !Number.isFinite(produto.preco)) return;
+
+    const catId = categoriaSelect.value;
+    if (!catalogo[catId]) catalogo[catId] = [];
+
+    if (indexInput.value) {
+      const [origCatId, i] = indexInput.value.split(':');
+      catalogo[origCatId].splice(Number(i), 1);
+    }
+    catalogo[catId].push(produto);
+
+    persistir();
+    limparForm();
+    productNotice.classList.add('show');
+    window.setTimeout(() => productNotice.classList.remove('show'), 2500);
+  });
+
+  document.getElementById('btnClearProduct').addEventListener('click', limparForm);
+
+  document.getElementById('btnRestaurarPadrao').addEventListener('click', function () {
+    if (!confirm('Restaurar o catálogo padrão? As personalizações salvas serão apagadas.')) return;
+    CartoonCatalogo.limpar();
+    catalogo = CartoonCatalogo.padraoClone();
+    customNotice.style.display = 'none';
+    limparForm();
+    renderTabela();
+  });
+
+  filterSelect.addEventListener('change', renderTabela);
+
+  preencherSelects();
+  customNotice.style.display = CartoonCatalogo.carregar() ? 'block' : 'none';
+  renderTabela();
+})();
+</script>
+</body>
+</html>
