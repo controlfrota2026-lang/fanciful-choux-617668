@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -56,7 +57,11 @@ class MainActivity : AppCompatActivity() {
             val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
             if (!granted || device == null) {
                 updateStatus("Permissão USB negada.")
+                val pendingJson = pendingUsbPrintJson
                 pendingUsbPrintJson = null
+                if (pendingJson != null) {
+                    notifyPrintResult(extractOrderId(pendingJson), false, "Permissão USB negada.")
+                }
                 return
             }
 
@@ -67,7 +72,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             pendingUsbPrintJson = null
-            printOnUsbThread(pendingJson, "Pedido enviado para a MTP-II via USB OTG.")
+            printOnUsbThread(pendingJson, "Pedido enviado para a MTP-II via USB OTG.", extractOrderId(pendingJson))
         }
     }
 
@@ -267,11 +272,15 @@ class MainActivity : AppCompatActivity() {
         printOnUsbThread(buildUsbTestPayload(), "Impressão de teste enviada via USB OTG.")
     }
 
-    private fun printOnUsbThread(json: String, successMessage: String) {
+    private fun printOnUsbThread(json: String, successMessage: String, orderId: String? = null) {
         Thread {
             val result = usbPrinter.printReceiptJson(json)
             runOnUiThread {
-                updateStatus(if (result.success) successMessage else result.message)
+                val message = if (result.success) successMessage else result.message
+                updateStatus(message)
+                if (orderId != null) {
+                    notifyPrintResult(orderId, result.success, message)
+                }
             }
         }.start()
     }
@@ -294,19 +303,25 @@ class MainActivity : AppCompatActivity() {
     private fun printBluetoothJob(json: String) {
         if (!ensureBluetoothPermission()) {
             updateStatus("Conceda a permissão de Bluetooth para imprimir.")
+            notifyPrintResult(extractOrderId(json), false, "Conceda a permissão de Bluetooth para imprimir.")
             return
         }
 
         Thread {
             val result = bluetoothPrinter.printReceiptJson(json)
-            runOnUiThread { updateStatus(result.message) }
+            runOnUiThread {
+                updateStatus(result.message)
+                notifyPrintResult(extractOrderId(json), result.success, result.message)
+            }
         }.start()
     }
 
     private fun printUsbJob(json: String) {
         val device = usbPrinter.findTargetDevice()
         if (device == null) {
-            updateStatus("Nenhuma impressora USB OTG compatível foi encontrada.")
+            val message = "Nenhuma impressora USB OTG compatível foi encontrada."
+            updateStatus(message)
+            notifyPrintResult(extractOrderId(json), false, message)
             return
         }
 
@@ -314,10 +329,33 @@ class MainActivity : AppCompatActivity() {
             pendingUsbPrintJson = json
             requestUsbPermission(device)
             updateStatus("Autorize o USB OTG para imprimir o pedido.")
+            // A confirmação (sucesso/falha) chega depois, via usbPermissionReceiver,
+            // quando o usuário responder ao pedido de permissão do Android.
             return
         }
 
-        printOnUsbThread(json, "Pedido enviado para a MTP-II via USB OTG.")
+        printOnUsbThread(json, "Pedido enviado para a MTP-II via USB OTG.", extractOrderId(json))
+    }
+
+    /**
+     * Avisa a página web (painel da cozinha) o resultado de uma tentativa de
+     * impressão disparada via handlePrintJob, para ela poder marcar o pedido
+     * como impresso ou tentar de novo. Aditivo: se a página carregada não
+     * definir `window.onAndroidPrintResult`, a chamada é um no-op no JS.
+     */
+    private fun notifyPrintResult(orderId: String?, success: Boolean, message: String) {
+        if (orderId.isNullOrBlank()) return
+        val script = "window.onAndroidPrintResult && window.onAndroidPrintResult(" +
+            JSONObject.quote(orderId) + "," + success + "," + JSONObject.quote(message) + ")"
+        webView.evaluateJavascript(script, null)
+    }
+
+    private fun extractOrderId(json: String): String? {
+        return try {
+            ReceiptCodec.parsePayload(json).orderId.ifBlank { null }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun requestUsbPermission(device: UsbDevice) {

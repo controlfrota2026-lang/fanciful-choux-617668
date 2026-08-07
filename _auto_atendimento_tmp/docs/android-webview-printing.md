@@ -59,6 +59,20 @@ The web app sends a JSON object like this:
 }
 ```
 
+## Result callback (auto-print queue)
+
+After attempting to print a job received via the bridge, the Android app SHALL call back into the page with the result, so the web side can mark that order as printed or retry it:
+
+```js
+window.onAndroidPrintResult(orderId, success, message)
+```
+
+- `orderId` — string, matches the `orderId` sent in the payload.
+- `success` — boolean.
+- `message` — human-readable status/error string.
+
+This is called via `WebView.evaluateJavascript`, guarded with `window.onAndroidPrintResult && ...` on the native side — pages that don't define this function are unaffected. `cozinha index.html.html` in this project defines it to drive its automatic print queue (see `openspec/changes/impressao-automatica-pedidos/`).
+
 ## Android example
 
 ```kotlin
@@ -100,3 +114,4 @@ If you print by USB OTG, use Android USB host APIs.
 
 - The web app still falls back to browser printing when no Android bridge exists.
 - For MTP-II, the native side should send ESC/POS-compatible output.
+- `orderId` should be a stable identifier the web page can look up later (e.g. the order's `id`), since it's echoed back in `onAndroidPrintResult`.

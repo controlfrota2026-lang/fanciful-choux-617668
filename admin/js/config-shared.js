@@ -7,7 +7,7 @@
 
 window.CartoonConfig = (function () {
   const KEY = 'cartoonlanches_config';
-  const PADRAO = { nome: 'Cartoon Lanches', whatsapp: '5562986180709' };
+  const PADRAO = { nome: 'Cartoon Lanches', whatsapp: '5562986180709', impressaoAutomatica: true };
 
   function carregar() {
     try {
@@ -17,6 +17,7 @@ window.CartoonConfig = (function () {
       return {
         nome: parsed?.nome || PADRAO.nome,
         whatsapp: parsed?.whatsapp || PADRAO.whatsapp,
+        impressaoAutomatica: parsed?.impressaoAutomatica !== false,
       };
     } catch {
       return { ...PADRAO };

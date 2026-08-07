@@ -290,6 +290,36 @@ header {
 .badge-delivery { background: var(--orange-bg); color: var(--orange); }
 .badge-retirada { background: var(--green-bg); color: var(--green); }
 
+.impressao-status-box {
+  max-width: 1100px;
+  margin: 10px auto 0;
+  padding: 0 16px;
+  display: none;
+}
+.impressao-status-box.show { display: block; }
+.impressao-status-card {
+  background: var(--orange-bg);
+  border: 1.5px solid var(--orange);
+  color: #7a4a00;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.badge-impressao {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 8px;
+  margin-top: 4px;
+}
+.badge-impressao.pendente { background: var(--orange-bg); color: var(--orange); }
+.badge-impressao.imprimindo { background: var(--blue-bg); color: var(--blue); }
+.badge-impressao.impresso { background: var(--green-bg); color: var(--green); }
+.badge-impressao.erro { background: var(--red-light); color: var(--red); }
+
 </style>
 </head>
 <body>
@@ -322,6 +352,10 @@ header {
   </div>
 </div>
 
+<div class="impressao-status-box" id="impressaoStatusBox">
+  <div class="impressao-status-card" id="impressaoStatusCard"></div>
+</div>
+
 <div class="board" id="board"></div>
 
 <script>
@@ -331,6 +365,9 @@ const STATUS_LABEL = { recebido: '🟠 Recebido', preparo: '🔵 Em preparo', pr
 let filtroAtual = 'todos';
 const PEDIDOS_API = '/api/pedidos';
 const URL_BASE_KEY = 'cartoonlanches_site_url_base';
+const CONFIG_STORAGE_KEY = 'cartoonlanches_config';
+const IMPRESSAO_TIMEOUT_MS = 15000;
+let ultimosPedidosCarregados = [];
 
 function carregarUrlBaseSalva() {
   try {
@@ -437,16 +474,206 @@ function passaFiltro(pedido) {
   return pedido.tipoEntrega === filtroAtual;
 }
 
+// ── Impressão térmica automática (celular da loja, via app Android) ──
+// O bridge nativo (AndroidPrinter etc.) só existe quando esta página está
+// aberta dentro do WebView do app Android. Em qualquer outro navegador,
+// obterBridgeImpressora() retorna null e toda essa fila fica inativa —
+// nada aqui muda o comportamento do painel para quem só está consultando.
+
+function obterBridgeImpressora() {
+  return window.AndroidPrinter || window.AndroidBridge || window.WebViewBridge || window.Android || null;
+}
+
+function bridgeMetodoImpressao(bridge) {
+  const nomes = ['sendPrintJob', 'printReceipt', 'printThermalReceipt', 'imprimirComanda', 'printOrder'];
+  for (const nome of nomes) {
+    if (typeof bridge[nome] === 'function') return nome;
+  }
+  return null;
+}
+
+function obterConfigImpressao() {
+  try {
+    const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+    if (!raw) return { impressaoAutomatica: true };
+    const parsed = JSON.parse(raw);
+    return { impressaoAutomatica: parsed?.impressaoAutomatica !== false };
+  } catch (e) {
+    return { impressaoAutomatica: true };
+  }
+}
+
+function statusImpressao(pedido) {
+  return pedido.impressao?.status || 'pendente';
+}
+
+function paraNumero(valor) {
+  if (valor === null || valor === undefined || valor === '') return null;
+  const num = Number(String(valor).replace(',', '.'));
+  return Number.isFinite(num) ? num : null;
+}
+
+function montarPayloadImpressao(pedido) {
+  const clienteLabel = pedido.tipoEntrega === 'mesa' && pedido.mesa ? `Mesa ${pedido.mesa}` : 'Cliente';
+
+  return {
+    orderId: pedido.id,
+    customer: clienteLabel,
+    payment: pedido.pagamento || '',
+    changeFor: paraNumero(pedido.troco),
+    deliveryType: pedido.tipoEntrega || 'delivery',
+    mesa: pedido.mesa || '',
+    address: pedido.endereco || {},
+    observations: pedido.observacoes || '',
+    locationUrl: pedido.localizacao || '',
+    total: pedido.total || 0,
+    items: (pedido.itens || []).map(i => ({
+      nome: i.nome,
+      quantidade: i.qty,
+      preco: i.preco,
+      subtotal: (i.preco || 0) * (i.qty || 0),
+    })),
+    receiptText: '',
+  };
+}
+
+function tocarAlertaSonoro() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 880;
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+    osc.onended = () => ctx.close();
+  } catch (e) {
+    console.warn('Não foi possível tocar o alerta sonoro:', e);
+  }
+}
+
+function atualizarIndicadorImpressao(pedidos) {
+  const box = document.getElementById('impressaoStatusBox');
+  const card = document.getElementById('impressaoStatusCard');
+  if (!box || !card) return;
+
+  if (!obterBridgeImpressora()) {
+    box.classList.remove('show');
+    return;
+  }
+
+  const pendentes = pedidos.filter(p => statusImpressao(p) !== 'impresso');
+  if (!pendentes.length) {
+    box.classList.remove('show');
+    return;
+  }
+
+  const comErro = pendentes.filter(p => statusImpressao(p) === 'erro').length;
+  card.textContent = comErro
+    ? `🖨️⚠️ ${pendentes.length} pedido(s) aguardando impressão (${comErro} com falha — verifique a impressora)`
+    : `🖨️ ${pendentes.length} pedido(s) aguardando impressão...`;
+  box.classList.add('show');
+}
+
+async function processarFilaImpressao(pedidos) {
+  const bridge = obterBridgeImpressora();
+  if (!bridge) return;
+  if (!obterConfigImpressao().impressaoAutomatica) return;
+
+  const metodo = bridgeMetodoImpressao(bridge);
+  if (!metodo) return;
+
+  const agora = Date.now();
+  let houveMudanca = false;
+  let houveFalhaNesteCiclo = false;
+  const paraImprimir = [];
+
+  for (const pedido of pedidos) {
+    const impressao = pedido.impressao;
+    if (!impressao || impressao.status === 'pendente' || impressao.status === 'erro') {
+      pedido.impressao = {
+        status: 'imprimindo',
+        tentativas: (impressao?.tentativas || 0) + 1,
+        ultimoErro: null,
+        atualizadoEm: new Date().toISOString(),
+      };
+      houveMudanca = true;
+      paraImprimir.push(pedido);
+    } else if (impressao.status === 'imprimindo') {
+      const desde = new Date(impressao.atualizadoEm || 0).getTime();
+      if (agora - desde > IMPRESSAO_TIMEOUT_MS) {
+        pedido.impressao = { ...impressao, status: 'erro', ultimoErro: 'Sem confirmação do app (tempo esgotado).', atualizadoEm: new Date().toISOString() };
+        houveMudanca = true;
+        houveFalhaNesteCiclo = true;
+      }
+    }
+  }
+
+  if (houveMudanca) {
+    try {
+      await salvarPedidos(pedidos);
+    } catch (e) {
+      console.warn('Não foi possível salvar o status de impressão:', e);
+    }
+  }
+
+  for (const pedido of paraImprimir) {
+    try {
+      bridge[metodo](JSON.stringify(montarPayloadImpressao(pedido)));
+    } catch (e) {
+      pedido.impressao = { ...pedido.impressao, status: 'erro', ultimoErro: e?.message || 'Falha ao chamar o app de impressão.', atualizadoEm: new Date().toISOString() };
+      houveFalhaNesteCiclo = true;
+    }
+  }
+
+  if (paraImprimir.some(p => statusImpressao(p) === 'erro')) {
+    try { await salvarPedidos(pedidos); } catch (e) { /* já registrado acima */ }
+  }
+
+  if (houveFalhaNesteCiclo) tocarAlertaSonoro();
+}
+
+// Chamado pelo app Android (via WebView.evaluateJavascript) depois de tentar
+// imprimir um pedido. Se a página não estiver rodando dentro do app, esta
+// função simplesmente nunca é chamada — não afeta o navegador comum.
+window.onAndroidPrintResult = async function (orderId, sucesso, mensagem) {
+  try {
+    const lista = ultimosPedidosCarregados.length ? ultimosPedidosCarregados : await carregarPedidos();
+    const pedido = lista.find(p => String(p.id) === String(orderId));
+    if (!pedido) return;
+
+    pedido.impressao = {
+      status: sucesso ? 'impresso' : 'erro',
+      tentativas: pedido.impressao?.tentativas || 1,
+      ultimoErro: sucesso ? null : (mensagem || 'Falha desconhecida ao imprimir.'),
+      atualizadoEm: new Date().toISOString(),
+    };
+
+    await salvarPedidos(lista);
+    if (!sucesso) tocarAlertaSonoro();
+    await renderBoard();
+  } catch (e) {
+    console.warn('Falha ao processar retorno de impressão:', e);
+  }
+};
+
 async function renderBoard() {
   const board = document.getElementById('board');
   try {
     const pedidos = await carregarPedidos();
+    ultimosPedidosCarregados = pedidos;
+    atualizarIndicadorImpressao(pedidos);
 
     if (!pedidos.length) {
       board.innerHTML = `<div class="empty-state"><div class="empty-icon">🍔</div>Nenhum pedido ainda.<br>Os pedidos enviados pelo cardápio aparecem aqui automaticamente.</div>`;
       return;
     }
 
+    const bridgeAtivo = !!obterBridgeImpressora();
     const colunas = { recebido: [], preparo: [], pronto: [], entregue: [] };
     pedidos.filter(passaFiltro).forEach(p => {
       if (colunas[p.status]) colunas[p.status].push(p);
@@ -461,15 +688,29 @@ async function renderBoard() {
           <span>${nomesColuna[status]}</span>
           <span class="coluna-count">${colunas[status].length}</span>
         </div>
-        ${colunas[status].map(p => renderCard(p)).join('') || ''}
+        ${colunas[status].map(p => renderCard(p, bridgeAtivo)).join('') || ''}
       </div>
     `).join('');
+
+    processarFilaImpressao(pedidos).catch(e => console.warn('Falha na fila de impressão:', e));
   } catch (e) {
     board.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div>Não foi possível carregar o painel central.<br>${escapeHtml(e.message || 'Verifique a função do Netlify.')}</div>`;
   }
 }
 
-function renderCard(pedido) {
+function badgeImpressao(pedido, bridgeAtivo) {
+  if (!bridgeAtivo) return '';
+  const labels = {
+    pendente: '⏳ Aguardando impressão',
+    imprimindo: '🖨️ Imprimindo...',
+    impresso: '✅ Impresso',
+    erro: '⚠️ Falha na impressão',
+  };
+  const status = statusImpressao(pedido);
+  return `<div class="badge-impressao ${status}">${labels[status] || ''}</div>`;
+}
+
+function renderCard(pedido, bridgeAtivo) {
   const itensHtml = pedido.itens.map(i => `<div><span class="qtd">${i.qty}x</span>${i.nome}</div>`).join('');
   const idx = STATUS_ORDEM.indexOf(pedido.status);
   const podeAvancar = idx < STATUS_ORDEM.length - 1;
@@ -484,6 +725,7 @@ function renderCard(pedido) {
       <div class="card-itens">${itensHtml}</div>
       ${pedido.observacoes ? `<div class="card-obs">📝 ${escapeHtml(pedido.observacoes)}</div>` : ''}
       <div class="card-total">R$ ${pedido.total.toFixed(2).replace('.', ',')}</div>
+      ${badgeImpressao(pedido, bridgeAtivo)}
       <div class="card-actions">
         ${podeVoltar ? `<button class="card-btn voltar" onclick="mudarStatus(${pedido.id}, -1)">◀ Voltar</button>` : ''}
         ${podeAvancar ? `<button class="card-btn avancar" onclick="mudarStatus(${pedido.id}, 1)">Avançar ▶</button>` : ''}

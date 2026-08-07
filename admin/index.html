@@ -148,6 +148,13 @@
                 <input type="text" id="site_whatsapp" placeholder="5562986180709" required pattern="[0-9]{10,15}">
                 <div class="hint">Usado no botão "Ligar" e no envio do pedido pelo WhatsApp.</div>
               </div>
+              <div class="field" style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;">
+                <div>
+                  <label style="margin:0;">Impressão automática no celular</label>
+                  <div class="hint" style="margin-top:2px;">Quando ligado, o painel da cozinha envia pedidos novos direto para a impressora térmica pareada no celular (app Android), sem precisar imprimir manualmente.</div>
+                </div>
+                <input type="checkbox" id="site_impressao_automatica" style="width:18px;height:18px;accent-color:var(--red);flex-shrink:0;">
+              </div>
               <div class="actions">
                 <button type="submit" class="btn-primary">Salvar configurações</button>
                 <button type="button" class="btn-secondary" id="btnReset">Restaurar padrão</button>
@@ -176,6 +183,7 @@
   const form = document.getElementById('settingsForm');
   const nomeInput = document.getElementById('site_nome');
   const whatsInput = document.getElementById('site_whatsapp');
+  const impressaoInput = document.getElementById('site_impressao_automatica');
   const notice = document.getElementById('noticeSaved');
   const previewName = document.getElementById('previewName');
   const previewPhone = document.getElementById('previewPhone');
@@ -192,6 +200,7 @@
     const cfg = CartoonConfig.carregar();
     nomeInput.value = cfg.nome;
     whatsInput.value = cfg.whatsapp;
+    impressaoInput.checked = cfg.impressaoAutomatica;
     previewName.textContent = cfg.nome;
     previewPhone.textContent = 'Delivery ' + formatPhonePreview(cfg.whatsapp);
   }
@@ -201,6 +210,7 @@
     CartoonConfig.salvar({
       nome: nomeInput.value.trim() || CartoonConfig.PADRAO.nome,
       whatsapp: whatsInput.value.replace(/\D/g, '') || CartoonConfig.PADRAO.whatsapp,
+      impressaoAutomatica: impressaoInput.checked,
     });
     preencherForm();
     notice.classList.add('show');

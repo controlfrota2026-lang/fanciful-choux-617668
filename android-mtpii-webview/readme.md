@@ -36,6 +36,12 @@ The web app can call any of these methods:
 - `AndroidPrinter.printOrder(json)`
 - `AndroidPrinter.sendPrintJob(json)`
 
+After trying to print, the app calls back into the page with the result:
+
+- `window.onAndroidPrintResult(orderId, success, message)`
+
+This powers the automatic print queue on `cozinha index.html.html` (open that page — not the customer menu — inside this app's WebView for a store phone that should auto-print incoming orders). It's a no-op on any page that doesn't define `window.onAndroidPrintResult`, so nothing else that loads in this WebView is affected.
+
 The JSON format is documented in:
 
 - `_auto_atendimento_tmp/docs/android-webview-printing.md`
